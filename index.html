@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rendez-vous ongles</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#fff0f5;--card:#fff;--pink:#f48fb1;--deep:#b0285a;--soft:#ffd6e5;--txt:#5a1a35;--mute:#b57a93;--ok:#e8f7ee;--okt:#2f7d4f}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--txt);font-family:"Trebuchet MS",system-ui,sans-serif;max-width:520px;padding:18px 16px 60px}
+h1{font-family:"Brush Script MT","Snell Roundhand",cursive;font-size:44px;color:var(--deep);text-align:center;margin:6px 0 0;font-weight:400}
+.sub{text-align:center;color:var(--mute);margin:0 0 18px}
+.day,.mine,.add{background:var(--card);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(244,143,177,.18)}
+.day h3,.mine h3,.add h3{margin:0 0 10px;font-size:16px;text-transform:capitalize;color:var(--deep)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer}
+.chip{border:0;background:var(--soft);color:var(--deep);padding:10px 16px;border-radius:999px;font-weight:700}
+.chip.taken{background:transparent;color:var(--mute);text-decoration:line-through;border:1px dashed var(--mute);cursor:default}
+.empty,.msg{text-align:center;color:var(--mute);padding:24px}
+.sheet{position:fixed;inset:0;background:rgba(90,26,53,.45);display:none;align-items:flex-end;z-index:20}
+.sheet.on{display:flex}
+.panel{background:var(--card);width:100%;max-width:520px;margin:0 auto;border-radius:26px 26px 0 0;padding:22px 18px 28px}
+.panel h2{margin:0 0 4px;color:var(--deep);font-size:20px}
+label{display:block;margin:12px 0 4px;font-size:13px;color:var(--mute)}
+input{width:100%;padding:13px 14px;border-radius:14px;border:2px solid var(--soft);background:var(--bg);color:var(--txt);font:inherit;font-size:16px}
+input:focus{outline:none;border-color:var(--pink)}
+.go{width:100%;margin-top:16px;border:0;border-radius:16px;padding:15px;background:var(--deep);color:#fff;font-weight:700;font-size:16px}
+.go:disabled{opacity:.5}
+.ghost{width:100%;margin-top:8px;border:0;background:none;color:var(--mute);padding:10px}
+.ok{background:var(--ok);color:var(--okt);border-radius:16px;padding:18px;text-align:center;font-weight:700}
+.small{font-size:13px;color:var(--mute);margin-top:10px;word-break:break-all}
+.cancel{border:0;background:var(--soft);color:var(--deep);border-radius:999px;padding:9px 16px;font-weight:700;margin-top:8px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg);margin-top:8px}
+.row .t{font-weight:700;min-width:54px}
+.row .i{flex:1;font-size:14px;overflow-wrap:anywhere}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.free{background:var(--ok);color:var(--okt)}
+.bk{background:var(--deep);color:#fff}
+.x{border:0;background:none;color:var(--mute);font-size:18px;padding:4px 8px}
+.stats{display:flex;gap:8px;margin-bottom:14px}
+.stats div{flex:1;background:var(--card);border-radius:16px;padding:10px;text-align:center;font-size:12px;color:var(--mute)}
+.stats b{display:block;font-size:22px;color:var(--deep)}
+.foot{text-align:center;margin-top:30px}.foot a{color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<h1>Agathyou Nails</h1>
+<p class="sub" id="sub">Choisis ton créneau 💅</p>
+<div id="app"><div class="msg">Chargement…</div></div>
+<div class="foot"><a href="#admin" id="adm">Espace pro</a></div>
+
+<div id="sheet" class="sheet"><div class="panel">
+  <h2 id="sl"></h2>
+  <div id="form">
+    <label>Ton nom</label><input id="fn" autocomplete="name" placeholder="Prénom Nom">
+    <label>Ton Instagram</label><input id="fi" autocapitalize="none" placeholder="@toncompte">
+    <label>Pose souhaitée (facultatif)</label><input id="fp" placeholder="ex : semi-permanent, French, nail art…">
+    <button id="fg" class="go">Valider mon rendez-vous</button>
+    <button id="fc" class="ghost">Annuler</button>
+  </div>
+  <div id="done" hidden><div class="ok" id="dm"></div><div class="small" id="dl"></div><button id="dc" class="ghost">Fermer</button></div>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyDQ5jtYPI_DzDjkUcstHtKG1Uw6mEPFbyE",
+  authDomain: "nails-6c8df.firebaseapp.com",
+  projectId: "nails-6c8df",
+  storageBucket: "nails-6c8df.firebasestorage.app",
+  messagingSenderId: "859390087773",
+  appId: "1:859390087773:web:d28ad90e140c25b9d7f3b4"
+};
+</script>
+<script>
+(function(){
+firebase.initializeApp(firebaseConfig);
+var db=firebase.firestore(),auth=firebase.auth();
+var $=function(id){return document.getElementById(id)};
+var slots=[],bookings={},mine=[],user=null,cur=null,unsubB=null;
+var today=new Date();today.setHours(0,0,0,0);
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function lab(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
+function hlab(t){var p=t.split(':');return p[0]+'h'+(p[1]==='00'?'':p[1])}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function group(list){var g={};list.forEach(function(s){(g[s.date]=g[s.date]||[]).push(s)});Object.keys(g).forEach(function(k){g[k].sort(function(a,b){return a.time<b.time?-1:1})});return g}
+function tok(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,function(b){return b.toString(16).padStart(2,'0')}).join('')}
+function saved(){try{return JSON.parse(localStorage.getItem('rdv')||'[]')}catch(e){return[]}}
+function save(a){try{localStorage.setItem('rdv',JSON.stringify(a))}catch(e){}}
+function isAdminView(){return location.hash==='#admin'}
+
+function loadMine(){
+  var t=saved(),m=location.hash.match(/^#annuler=([0-9a-f]{24})$/);
+  if(m&&t.indexOf(m[1])<0){t.push(m[1]);save(t)}
+  Promise.all(t.map(function(k){return db.collection('bookings').doc(k).get().then(function(d){return d.exists?Object.assign({id:k},d.data()):null}).catch(function(){return null})}))
+  .then(function(r){mine=r.filter(Boolean);save(mine.map(function(b){return b.id}));render()});
+}
+
+function render(){
+  var app=$('app');app.textContent='';
+  if(isAdminView())return admin(app);
+  $('sub').textContent='Choisis ton créneau 💅';
+  mine.forEach(function(b){
+    var s=slots.filter(function(x){return x.id===b.slotId})[0];if(!s)return;
+    var c=el('div','mine');c.appendChild(el('h3',null,'Ton rendez-vous 💖'));
+    c.appendChild(el('div',null,lab(s.date)+' à '+hlab(s.time)));
+    var bt=el('button','cancel','Annuler mon rendez-vous');
+    bt.onclick=function(){
+      if(!bt.dataset.c){bt.dataset.c=1;bt.textContent='Sûr(e) ? Appuie encore pour annuler';return}
+      bt.disabled=true;
+      var sr=db.collection('slots').doc(s.id),br=db.collection('bookings').doc(b.id);
+      var batch=db.batch();batch.delete(br);batch.update(sr,{booked:false});
+      batch.commit().then(function(){mine=mine.filter(function(x){return x.id!==b.id});save(mine.map(function(x){return x.id}));render()}).catch(function(){bt.disabled=false;bt.textContent='Erreur, réessaie'});
+    };
+    c.appendChild(bt);app.appendChild(c);
+  });
+  var up=slots.filter(function(s){return s.date>=iso(today)}),g=group(up),keys=Object.keys(g).sort();
+  keys.forEach(function(k){
+    var d=el('div','day');d.appendChild(el('h3',null,lab(k)));
+    var c=el('div','chips');
+    g[k].forEach(function(s){
+      var b=el('button','chip'+(s.booked?' taken':''),hlab(s.time));
+      if(!s.booked)b.onclick=function(){openSheet(s)};
+      c.appendChild(b);
+    });
+    d.appendChild(c);app.appendChild(d);
+  });
+  if(!keys.length)app.appendChild(el('div','empty','Pas de créneau pour le moment, reviens vite 🎀'));
+}
+
+function admin(app){
+  $('sub').textContent='Mon espace 🎀';
+  if(!user){
+    var d=el('div','add');d.appendChild(el('h3',null,'Connexion'));
+    var e=el('input');e.type='email';e.placeholder='Email';
+    var p=el('input');p.type='password';p.placeholder='Mot de passe';p.style.marginTop='8px';
+    var b=el('button','go','Se connecter'),er=el('div','small','');
+    b.onclick=function(){auth.signInWithEmailAndPassword(e.value.trim(),p.value).catch(function(){er.textContent='Email ou mot de passe incorrect'})};
+    [e,p,b,er].forEach(function(x){d.appendChild(x)});app.appendChild(d);return;
+  }
+  var list=slots.filter(function(s){return s.date>=iso(today)});
+  var free=list.filter(function(s){return !s.booked}).length;
+  var st=el('div','stats');
+  [['Libres',free],['Réservés',list.length-free]].forEach(function(x){var d=el('div',null,x[0]);d.insertBefore(el('b',null,x[1]),d.firstChild);st.appendChild(d)});
+  app.appendChild(st);
+  var add=el('div','add');add.appendChild(el('h3',null,'Ajouter des créneaux'));
+  var di=el('input');di.type='date';di.value=iso(today);
+  var ti=el('input');ti.placeholder='Heures : 14h, 16h30, 18h';ti.style.marginTop='8px';
+  var gb=el('button','go','Ajouter');
+  gb.onclick=function(){
+    var times=ti.value.split(/[,;\s\/]+/).map(function(x){var m=x.trim().toLowerCase().match(/^(\d{1,2})(?:h|:)?(\d{2})?$/);return m?String(m[1]).padStart(2,'0')+':'+(m[2]||'00'):null}).filter(Boolean);
+    if(!di.value||!times.length){ti.focus();return}
+    gb.disabled=true;
+    Promise.all(times.map(function(t){
+      if(slots.some(function(s){return s.date===di.value&&s.time===t}))return null;
+      return db.collection('slots').add({date:di.value,time:t,booked:false})
+    })).then(function(){ti.value='';gb.disabled=false}).catch(function(){gb.disabled=false});
+  };
+  [di,ti,gb].forEach(function(x){add.appendChild(x)});app.appendChild(add);
+  var bySlot={};Object.keys(bookings).forEach(function(k){bySlot[bookings[k].slotId]=Object.assign({id:k},bookings[k])});
+  var g=group(list),keys=Object.keys(g).sort();
+  keys.forEach(function(k){
+    var d=el('div','day');d.appendChild(el('h3',null,lab(k)));
+    g[k].forEach(function(s){
+      var bk=bySlot[s.id],r=el('div','row');
+      r.appendChild(el('span','t',hlab(s.time)));
+      r.appendChild(el('span','i',s.booked?(bk?bk.name+' · '+bk.insta+(bk.pose?' · '+bk.pose:''):'Réservé'):'Disponible'));
+      r.appendChild(el('span','badge '+(s.booked?'bk':'free'),s.booked?'Pris':'Libre'));
+      var x=el('button','x','✕');
+      x.onclick=function(){
+        if(s.booked&&!x.dataset.c){x.dataset.c=1;x.textContent='Supprimer ?';return}
+        var b=db.batch();if(bk)b.delete(db.collection('bookings').doc(bk.id));b.delete(db.collection('slots').doc(s.id));b.commit();
+      };
+      r.appendChild(x);d.appendChild(r);
+    });
+    app.appendChild(d);
+  });
+  var lo=el('button','ghost','Se déconnecter');lo.onclick=function(){auth.signOut()};app.appendChild(lo);
+}
+
+function openSheet(s){cur=s;$('sl').textContent=lab(s.date)+' à '+hlab(s.time);$('form').hidden=false;$('done').hidden=true;$('fg').disabled=false;$('sheet').classList.add('on')}
+function closeSheet(){$('sheet').classList.remove('on')}
+$('fc').onclick=closeSheet;$('dc').onclick=closeSheet;
+$('fg').onclick=function(){
+  var n=$('fn').value.trim(),i=$('fi').value.trim();
+  if(!n){$('fn').focus();return}if(!i){$('fi').focus();return}
+  if(i[0]!=='@')i='@'+i;
+  $('fg').disabled=true;
+  var t=tok(),sr=db.collection('slots').doc(cur.id),br=db.collection('bookings').doc(t);
+  db.runTransaction(function(tx){return tx.get(sr).then(function(sn){
+    if(!sn.exists||sn.data().booked)throw new Error('taken');
+    tx.update(sr,{booked:true});
+    tx.set(br,{slotId:cur.id,name:n,insta:i,pose:$('fp').value.trim(),at:Date.now()});
+  })}).then(function(){
+    var a=saved();a.push(t);save(a);
+    $('dm').textContent='C’est réservé ! '+lab(cur.date)+' à '+hlab(cur.time)+' 💖';
+    $('dl').textContent='Pour annuler, ouvre ce lien (garde-le) : '+location.href.split('#')[0]+'#annuler='+t;
+    $('form').hidden=true;$('done').hidden=false;loadMine();
+  }).catch(function(e){
+    $('dm').textContent=e.message==='taken'?'Oups, ce créneau vient d’être pris. Choisis-en un autre 💕':'Erreur, réessaie dans un instant.';
+    $('dl').textContent='';$('form').hidden=true;$('done').hidden=false;
+  });
+};
+
+db.collection('slots').onSnapshot(function(sn){slots=sn.docs.map(function(d){return Object.assign({id:d.id},d.data())});render()},function(){$('app').textContent='Impossible de charger les créneaux.'});
+auth.onAuthStateChanged(function(u){
+  user=u;if(unsubB){unsubB();unsubB=null}bookings={};
+  if(u)unsubB=db.collection('bookings').onSnapshot(function(sn){bookings={};sn.docs.forEach(function(d){bookings[d.id]=d.data()});render()});
+  render();
+});
+window.addEventListener('hashchange',function(){loadMine();render()});
+loadMine();
+})();
+</script>
+</body>
+</html>
