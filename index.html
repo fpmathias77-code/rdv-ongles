@@ -40,12 +40,14 @@ input:focus{outline:none;border-color:var(--pink)}
 .stats{display:flex;gap:8px;margin-bottom:14px}
 .stats div{flex:1;background:var(--card);border-radius:16px;padding:10px;text-align:center;font-size:12px;color:var(--mute)}
 .stats b{display:block;font-size:22px;color:var(--deep)}
+.ig{display:block;text-align:center;margin:-10px 0 16px;color:var(--deep);font-weight:700;text-decoration:none}
 .foot{text-align:center;margin-top:30px}.foot a{color:var(--mute);font-size:12px}
 </style>
 </head>
 <body>
 <h1>Agathyou Nails</h1>
 <p class="sub" id="sub">Choisis ton créneau 💅</p>
+<a class="ig" href="https://www.instagram.com/agathyou.nails/" target="_blank" rel="noopener">📸 @agathyou.nails sur Instagram</a>
 <div id="app"><div class="msg">Chargement…</div></div>
 <div class="foot"><a href="#admin" id="adm">Espace pro</a></div>
 
@@ -166,7 +168,17 @@ function admin(app){
     g[k].forEach(function(s){
       var bk=bySlot[s.id],r=el('div','row');
       r.appendChild(el('span','t',hlab(s.time)));
-      r.appendChild(el('span','i',s.booked?(bk?bk.name+' · '+bk.insta+(bk.pose?' · '+bk.pose:''):'Réservé'):'Disponible'));
+      var inf=el('span','i');
+      if(!s.booked)inf.textContent='Disponible';
+      else if(!bk)inf.textContent='Réservé';
+      else{
+        inf.appendChild(document.createTextNode(bk.name+' · '));
+        var h=String(bk.insta||'').replace(/^@+/,'').replace(/\s/g,'');
+        if(/^[A-Za-z0-9._]{1,30}$/.test(h)){var a=el('a',null,'@'+h);a.href='https://www.instagram.com/'+h+'/';a.target='_blank';a.rel='noopener';a.style.color='var(--deep)';a.style.fontWeight='700';inf.appendChild(a)}
+        else inf.appendChild(document.createTextNode(bk.insta||''));
+        if(bk.pose)inf.appendChild(document.createTextNode(' · '+bk.pose));
+      }
+      r.appendChild(inf);
       r.appendChild(el('span','badge '+(s.booked?'bk':'free'),s.booked?'Pris':'Libre'));
       var x=el('button','x','✕');
       x.onclick=function(){
