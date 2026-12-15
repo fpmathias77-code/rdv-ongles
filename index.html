@@ -41,6 +41,7 @@ input:focus{outline:none;border-color:var(--pink)}
 .stats div{flex:1;background:var(--card);border-radius:16px;padding:10px;text-align:center;font-size:12px;color:var(--mute)}
 .stats b{display:block;font-size:22px;color:var(--deep)}
 .ig{display:block;text-align:center;margin:-10px 0 16px;color:var(--deep);font-weight:700;text-decoration:none}
+.wknav{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}.wknav b{color:var(--deep);cursor:pointer}.wknav button{font-size:28px!important;padding:2px 14px!important}.day.today{border:2px solid var(--pink)}
 .foot{text-align:center;margin-top:30px}.foot a{color:var(--mute);font-size:12px}
 </style>
 </head>
@@ -81,7 +82,7 @@ var firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 var db=firebase.firestore(),auth=firebase.auth();
 var $=function(id){return document.getElementById(id)};
-var slots=[],bookings={},mine=[],user=null,cur=null,unsubB=null;
+var weekOff=0,slots=[],bookings={},mine=[],user=null,cur=null,unsubB=null;
 var today=new Date();today.setHours(0,0,0,0);
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function lab(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
@@ -162,11 +163,21 @@ function admin(app){
   };
   [di,ti,gb].forEach(function(x){add.appendChild(x)});app.appendChild(add);
   var bySlot={};Object.keys(bookings).forEach(function(k){bySlot[bookings[k].slotId]=Object.assign({id:k},bookings[k])});
-  var g=group(list),keys=Object.keys(g).sort();
-  keys.forEach(function(k){
-    var d=el('div','day');d.appendChild(el('h3',null,lab(k)));
-    g[k].forEach(function(s){
+  var mon=new Date(today);mon.setDate(mon.getDate()-((today.getDay()+6)%7)+weekOff*7);
+  var sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  var fm=function(d){return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+  var nav=el('div','wknav');
+  var pb=el('button','x','‹'),nb=el('button','x','›'),tt=el('b',null,fm(mon)+' – '+fm(sun));
+  pb.onclick=function(){weekOff--;render()};nb.onclick=function(){weekOff++;render()};tt.onclick=function(){weekOff=0;render()};
+  nav.appendChild(pb);nav.appendChild(tt);nav.appendChild(nb);app.appendChild(nav);
+  for(var i=0;i<7;i++){
+    var dd=new Date(mon);dd.setDate(mon.getDate()+i);var k=iso(dd);
+    var d=el('div','day'+(k===iso(today)?' today':''));d.appendChild(el('h3',null,lab(k)));
+    var ds=slots.filter(function(x){return x.date===k}).sort(function(a,b){return a.time<b.time?-1:1});
+    if(!ds.length)d.appendChild(el('div','small','Aucun créneau'));
+    ds.forEach(function(s){
       var bk=bySlot[s.id],r=el('div','row');
+      if(s.booked)r.style.background='var(--soft)';
       r.appendChild(el('span','t',hlab(s.time)));
       var inf=el('span','i');
       if(!s.booked)inf.textContent='Disponible';
@@ -183,12 +194,12 @@ function admin(app){
       var x=el('button','x','✕');
       x.onclick=function(){
         if(s.booked&&!x.dataset.c){x.dataset.c=1;x.textContent='Supprimer ?';return}
-        var b=db.batch();if(bk)b.delete(db.collection('bookings').doc(bk.id));b.delete(db.collection('slots').doc(s.id));b.commit();
+        var bt=db.batch();if(bk)bt.delete(db.collection('bookings').doc(bk.id));bt.delete(db.collection('slots').doc(s.id));bt.commit();
       };
       r.appendChild(x);d.appendChild(r);
     });
     app.appendChild(d);
-  });
+  }
   var lo=el('button','ghost','Se déconnecter');lo.onclick=function(){auth.signOut()};app.appendChild(lo);
 }
 
