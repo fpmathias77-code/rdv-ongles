@@ -129,9 +129,14 @@ function render(){
     if(pend){
       var p=el('div','small','Ton créneau est bloqué jusqu’à '+hm(b.at+HOLD)+'. Pour le confirmer :');
       p.style.wordBreak='normal';c.appendChild(p);
-      var ol=el('div','small','1. Paie 10 € d’acompte sur PayPal.\n2. Fais une capture d’écran de la preuve de paiement.\n3. Envoie-la moi en message sur Instagram (@'+IG+'), je t’ajouterai en amie proche. Tu recevras ensuite l’adresse ici.');
+      var ol=el('div','small','1. Paie 10 € d’acompte sur PayPal.\n2. Fais une capture d’écran de la preuve de paiement.\n3. Envoie-la moi en message sur Instagram (@'+IG+'). Tu recevras ensuite l’adresse ici.');
       ol.style.whiteSpace='pre-line';ol.style.wordBreak='normal';c.appendChild(ol);
       var pay=lnk('Payer l’acompte de 10 € (PayPal)',PAYPAL,'go');pay.style.display='block';pay.style.textAlign='center';pay.style.textDecoration='none';c.appendChild(pay);
+      var tip=el('div','small','Si PayPal s’ouvre sur un autre écran que le paiement : copie le lien ci-dessous et colle-le dans Safari, ou cherche « agathyounails » (Agathe Chenilco) dans l’app PayPal.');
+      tip.style.wordBreak='normal';tip.style.marginTop='12px';c.appendChild(tip);
+      var cp=el('button','cancel','Copier le lien de paiement');cp.style.display='block';cp.style.width='100%';
+      cp.onclick=function(){var ok=function(){cp.textContent='Lien copié ✓'},ko=function(){cp.textContent=PAYPAL;cp.style.wordBreak='break-all'};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(PAYPAL).then(ok).catch(ko)}else ko()};
+      c.appendChild(cp);
       var dm=lnk('Envoyer ma preuve sur Instagram','https://ig.me/m/'+IG,'cancel');dm.style.display='block';dm.style.textAlign='center';dm.style.textDecoration='none';dm.style.marginTop='10px';c.appendChild(dm);
     }else if(b.status==='confirmed'){
       var ad=el('div',null,b.address?'📍 Adresse : '+b.address:'📍 Adresse bientôt disponible');ad.style.marginTop='8px';ad.style.fontWeight='700';c.appendChild(ad);
